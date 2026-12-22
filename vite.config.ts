@@ -1,73 +1,27 @@
 import { defineConfig, type Plugin } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import type { IncomingMessage, ServerResponse } from 'node:http';
-import { handleProxyRequest } from './netlify/lib/page-proxy';
-import { handleCaptureRequest } from './netlify/lib/browser-capture';
+import { apiMiddleware } from './netlify/lib/node-server.ts';
 
-function createAuditApiMiddleware() {
-  return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
-    const url = req.url ?? '';
-    const pathname = url.split('?')[0] ?? '';
-
-    if (pathname !== '/api/fetch-page' && pathname !== '/api/capture-page') {
-      return next();
-    }
-
-    try {
-      const headers = new Headers();
-      for (const [k, v] of Object.entries(req.headers)) {
-        if (typeof v === 'string') headers.set(k, v);
-        else if (Array.isArray(v)) headers.set(k, v.join(', '));
-      }
-
-      const host = req.headers.host || 'localhost:5173';
-      const webReq = new Request(`http://${host}${url}`, {
-        method: req.method || 'GET',
-        headers,
-      });
-
-      const webRes =
-        pathname === '/api/fetch-page'
-          ? await handleProxyRequest(webReq)
-          : await handleCaptureRequest(webReq, { budgetMs: 24_000 });
-
-      res.statusCode = webRes.status;
-      webRes.headers.forEach((val, key) => {
-        res.setHeader(key, val);
-      });
-      res.end(await webRes.text());
-    } catch (err) {
-      res.statusCode = 500;
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.end(
-        JSON.stringify({
-          ok: false,
-          error: {
-            code: 'upstream_error',
-            message: err instanceof Error ? err.message : 'Internal server error',
-          },
-          message: err instanceof Error ? err.message : 'Internal server error',
-        }),
-      );
-    }
-  };
+try {
+    process.loadEnvFile();
+} catch {
+    // No .env file; every setting in it is optional.
 }
 
-function auditDatalayerProxyPlugin(): Plugin {
-  return {
-    name: 'audit-datalayer-proxy',
-    configureServer(server) {
-      server.middlewares.use(createAuditApiMiddleware());
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use(createAuditApiMiddleware());
-    },
-  };
+function auditDatalayerApi(): Plugin {
+    return {
+        name: 'audit-datalayer-api',
+        configureServer: (server) => void server.middlewares.use(apiMiddleware()),
+        configurePreviewServer: (server) => void server.middlewares.use(apiMiddleware()),
+    };
 }
 
 export default defineConfig({
-  plugins: [react(), auditDatalayerProxyPlugin()],
-  server: {
-    port: 5173,
-  },
+    plugins: [react(), tailwindcss(), auditDatalayerApi()],
+    // The content security policy only allows fonts served as files, not inlined ones.
+    build: { assetsInlineLimit: 0 },
+    server: {
+        port: 5173,
+    },
 });

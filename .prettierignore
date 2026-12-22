@@ -1,0 +1,5 @@
+dist
+dist-server
+package-lock.json
+*.md
+LICENSE

@@ -16,7 +16,7 @@ export default (req: Request) => handleCaptureRequest(req, { budgetMs: 24_000 })
 export const config: Config = {
     path: '/api/capture-page',
     method: 'GET',
-    // Each capture runs a browser for up to ~25 s, so keep this low.
+    // Each capture runs a browser for up to ~25 s, so keep this low. The consent comparison makes two.
     rateLimit: { windowLimit: 6, windowSize: 60, aggregateBy: ['ip', 'domain'] },
     // Chromium is happier with more memory. Uncomment if your Netlify plan allows setting it.
     // memory: 2048,

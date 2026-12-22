@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>TrailRunner Pro X — Outdoor Gear Co. (Audit DataLayer Test Fixture)</title>
+  <link rel="canonical" href="https://shop.outdoorgear.example/products/trailrunner-pro-x" />
+  <link rel="alternate" hreflang="en-gb" href="https://shop.outdoorgear.example/products/trailrunner-pro-x" />
+  <link rel="alternate" hreflang="en-us" href="https://us.outdoorgear.example/products/trailrunner-pro-x" />
+  <meta name="robots" content="index, follow" />
+  <meta name="description" content="Lightweight waterproof trail running shoe built for technical terrain. Free UK express delivery from Outdoor Gear Co." />
+  <meta property="og:type" content="product" />
+  <meta property="og:title" content="TrailRunner Pro X — Outdoor Gear Co." />
+  <meta property="og:description" content="Lightweight waterproof trail running shoe built for technical terrain." />
+  <meta property="og:url" content="https://shop.outdoorgear.example/products/trailrunner-pro-x" />
+  <meta property="og:image" content="https://shop.outdoorgear.example/images/trailrunner-pro-x-1.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- 1. Google Consent Mode v2 default + GA4 & Google Ads config -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+
+    gtag('consent', 'default', {
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+      analytics_storage: 'denied',
+      wait_for_update: 500
+    });
+
+    gtag('js', new Date());
+    gtag('config', 'G-8K4M2P9Q1X', { send_page_view: true });
+    gtag('config', 'AW-1122334455');
+  </script>
+
+  <!-- 2. Initial dataLayer pushes (load-time ecommerce + intentional validation findings) -->
+  <script>
+    // Valid GA4 view_item event, with a string price warning ("149.99" instead of 149.99)
+    window.dataLayer.push({
+      event: 'view_item',
+      ecommerce: {
+        currency: 'GBP',
+        value: '149.99',
+        items: [
+          {
+            item_id: 'SKU-TRPX-42',
+            item_name: 'TrailRunner Pro X',
+            item_brand: 'Outdoor Gear Co.',
+            item_category: 'Footwear',
+            item_category2: 'Trail Running',
+            price: '149.99',
+            quantity: 1
+          }
+        ]
+      }
+    });
+
+    // Intentional PII finding (email in dataLayer) + typo event name ("AddToCart" vs "add_to_cart")
+    window.dataLayer.push({
+      event: 'AddToCart',
+      user_email: 'alex.taylor@example.com',
+      page_type: 'product_detail',
+      legacy_ua_id: 'UA-12345678-1'
+    });
+
+    // Intentional GA4 purchase event with missing transaction_id to trigger ecommerce validation
+    window.dataLayer.push({
+      event: 'purchase',
+      ecommerce: {
+        currency: 'GBP',
+        value: 149.99,
+        items: [
+          {
+            item_id: 'SKU-TRPX-42',
+            item_name: 'TrailRunner Pro X',
+            price: 149.99,
+            quantity: 1
+          }
+        ]
+      }
+    });
+  </script>
+
+  <!-- 3. Google Tag Manager snippet -->
+  <script>
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-W9X7K2Q');
+  </script>
+
+  <!-- 4. JSON-LD @graph (Organization, WebSite, BreadcrumbList, Product with price currency symbol issue) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://shop.outdoorgear.example/#org",
+        "name": "Outdoor Gear Co.",
+        "url": "https://shop.outdoorgear.example/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://shop.outdoorgear.example/assets/logo.png"
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://shop.outdoorgear.example/#website",
+        "url": "https://shop.outdoorgear.example/",
+        "name": "Outdoor Gear Co.",
+        "publisher": { "@id": "https://shop.outdoorgear.example/#org" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://shop.outdoorgear.example/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Trail Running",
+            "item": "https://shop.outdoorgear.example/trail-running"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "TrailRunner Pro X"
+          }
+        ]
+      },
+      {
+        "@type": "Product",
+        "name": "TrailRunner Pro X",
+        "sku": "SKU-TRPX-42",
+        "description": "Lightweight waterproof trail running shoe built for technical terrain.",
+        "image": [
+          "https://shop.outdoorgear.example/images/trailrunner-pro-x-1.jpg",
+          "https://shop.outdoorgear.example/images/trailrunner-pro-x-2.jpg"
+        ],
+        "brand": { "@id": "https://shop.outdoorgear.example/#org" },
+        "offers": {
+          "@type": "Offer",
+          "url": "https://shop.outdoorgear.example/products/trailrunner-pro-x",
+          "priceCurrency": "GBP",
+          "price": "£149.99",
+          "availability": "https://schema.org/InStock",
+          "priceValidUntil": "not-a-date"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.8,
+          "reviewCount": 142
+        },
+        "review": {
+          "@type": "Review",
+          "author": { "@type": "Person", "name": "Samira Patel" },
+          "reviewRating": { "@type": "Rating", "ratingValue": 5, "bestRating": 5 },
+          "reviewBody": "Incredible grip on wet limestone and zero break-in time."
+        }
+      }
+    ]
+  }
+  </script>
+
+  <!-- 5. JSON-LD with repairable trailing comma + retired FAQPage rich result -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Are the TrailRunner Pro X shoes true to size?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes, they fit true to UK standard sizing with a medium toe box."
+        },
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <noscript>
+    <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-W9X7K2Q" height="0" width="0" style="display:none;visibility:hidden"></iframe>
+  </noscript>
+
+  <main>
+    <h1>TrailRunner Pro X</h1>
+    <p>Lightweight waterproof trail running shoe built for technical terrain.</p>
+    <button id="add-to-cart" type="button">Add to cart — £149.99</button>
+
+    <!-- 6. Microdata example -->
+    <section itemscope itemtype="https://schema.org/LocalBusiness">
+      <h2 itemprop="name">Outdoor Gear Co. — Bristol Flagship</h2>
+      <div itemprop="address" itemscope itemtype="https://schema.org/PostalAddress">
+        <span itemprop="streetAddress">42 Park Street</span>,
+        <span itemprop="addressLocality">Bristol</span>
+        <span itemprop="postalCode">BS1 5JG</span>
+      </div>
+      <span itemprop="telephone">+44 117 496 0123</span>
+    </section>
+
+    <!-- 7. RDFa example -->
+    <aside vocab="https://schema.org/" typeof="Offer">
+      <span property="name">Free Express UK Delivery</span>
+      <meta property="priceCurrency" content="GBP" />
+      <span property="price">0.00</span>
+    </aside>
+  </main>
+
+  <!-- 8. Deferred dataLayer push (inside an event listener with runtime-computed values) -->
+  <script>
+    document.getElementById('add-to-cart')?.addEventListener('click', function () {
+      window.dataLayer.push({
+        event: 'add_to_cart',
+        page_title: document.title,
+        ecommerce: {
+          currency: 'GBP',
+          value: 149.99,
+          items: [
+            {
+              item_id: 'SKU-TRPX-42',
+              item_name: 'TrailRunner Pro X',
+              price: 149.99,
+              quantity: 1
+            }
+          ]
+        }
+      });
+    });
+  </script>
+
+  <!-- 9. Consent-gated marketing script (neutralised by CMP until opt-in) -->
+  <script type="text/plain" data-cookieconsent="marketing">
+    window.dataLayer.push({
+      event: 'marketing_pixel_ready',
+      ad_partner: 'meta_pixel'
+    });
+  </script>
+</body>
+</html>

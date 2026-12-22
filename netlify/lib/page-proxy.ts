@@ -9,6 +9,7 @@
  *    deadline, no CORS headers (so other websites can't read responses from a browser), cross-site
  *    browser requests rejected, and a Netlify rate limit on the function itself.
  */
+import type { ApiErrorBody, ApiErrorCode, ProxyPage, Redirect, UserAgentChoice } from '../../src/shared/api-types.ts';
 import dns from 'node:dns';
 import http from 'node:http';
 import https from 'node:https';
@@ -20,55 +21,11 @@ import type { Readable } from 'node:stream';
 /* Types                                                               */
 /* ------------------------------------------------------------------ */
 
-export type UserAgentChoice = 'browser' | 'googlebot';
-
-export interface ProxyRedirect {
-    url: string;
-    status: number;
-}
-
-/** JSON body returned for a successful fetch (any upstream status, including 404). */
-export interface ProxyPage {
-    ok: boolean;
-    requestedUrl: string;
-    finalUrl: string;
-    status: number;
-    statusText: string;
-    contentType: string;
-    charset: string;
-    redirects: ProxyRedirect[];
-    headers: Record<string, string>;
-    bytes: number;
-    transferBytes: number;
-    truncated: boolean;
-    fetchedAs: UserAgentChoice;
-    elapsedMs: number;
-    timing: { ttfbMs: number; totalMs: number };
-    body: string;
-    html: string;
-}
-
-export type ProxyErrorCode =
-    | 'invalid_url'
-    | 'blocked_address'
-    | 'too_many_redirects'
-    | 'timeout'
-    | 'unsupported_content'
-    | 'upstream_error'
-    | 'method_not_allowed'
-    | 'forbidden';
-
-export interface ProxyErrorBody {
-    ok: false;
-    error: { code: ProxyErrorCode; message: string };
-    message: string;
-}
-
 export class ProxyError extends Error {
     constructor(
-        readonly code: ProxyErrorCode,
+        readonly code: ApiErrorCode,
         message: string,
-        readonly httpStatus: number
+        readonly httpStatus: number,
     ) {
         super(message);
         this.name = 'ProxyError';
@@ -86,10 +43,14 @@ export interface FetchPageOptions {
     isAddressAllowed?: (ip: string) => boolean;
     /** Allowed ports ('' means the scheme default). Tests can add a local port. */
     allowedPorts?: string[];
+    /** Stops the fetch, e.g. when the visitor cancels. */
+    signal?: AbortSignal;
 }
 
-type TargetPolicy = Pick<Required<FetchPageOptions>, 'isAddressAllowed' | 'allowedPorts'>;
-const DEFAULT_POLICY: TargetPolicy = { isAddressAllowed: isPublicAddress, allowedPorts: ['', '80', '443'] };
+type FetchSettings = Required<Omit<FetchPageOptions, 'signal'>>;
+type TargetPolicy = Pick<FetchSettings, 'isAddressAllowed' | 'allowedPorts'>;
+export const DEFAULT_PORTS = ['', '80', '443'];
+const DEFAULT_POLICY: TargetPolicy = { isAddressAllowed: isPublicAddress, allowedPorts: DEFAULT_PORTS };
 
 /* ------------------------------------------------------------------ */
 /* Address policy                                                      */
@@ -246,7 +207,7 @@ interface RawResponse {
     truncated: boolean;
 }
 
-function requestOnce(url: URL, options: Required<FetchPageOptions>, signal: AbortSignal): Promise<RawResponse> {
+function requestOnce(url: URL, options: FetchSettings, signal: AbortSignal): Promise<RawResponse> {
     return new Promise((resolve, reject) => {
         const started = Date.now();
         const lib = url.protocol === 'https:' ? https : http;
@@ -264,6 +225,8 @@ function requestOnce(url: URL, options: Required<FetchPageOptions>, signal: Abor
         });
 
         req.on('error', (error) => reject(error));
+        // Once a response has started, an abort no longer reaches req's error handler.
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
         req.on('response', (res) => {
             const ttfbMs = Date.now() - started;
             const status = res.statusCode ?? 0;
@@ -313,7 +276,10 @@ function requestOnce(url: URL, options: Required<FetchPageOptions>, signal: Abor
                 resolve({ status, statusText, headers: res.headers, body: Buffer.concat(chunks), transferBytes, ttfbMs, truncated });
             };
             stream.on('end', finish);
-            stream.on('error', (error) => (truncated ? finish() : reject(error)));
+            const fail = (error: Error) => (truncated ? finish() : reject(error));
+            stream.on('error', fail);
+            // pipe() doesn't forward errors, so a dropped connection must be watched on the response itself.
+            if (stream !== res) res.on('error', fail);
         });
         req.end();
     });
@@ -327,9 +293,7 @@ export function decodeBody(body: Buffer, contentType: string): { text: string; c
     else if (body[0] === 0xfe && body[1] === 0xff) charset = 'utf-16be';
     if (!charset) {
         const head = body.subarray(0, 4096).toString('latin1');
-        charset =
-            /<meta[^>]+charset\s*=\s*["']?([\w.:-]+)/i.exec(head)?.[1] ??
-            /<meta[^>]+content\s*=\s*["'][^"']*charset=([\w.:-]+)/i.exec(head)?.[1];
+        charset = /<meta[^>]+charset\s*=\s*["']?([\w.:-]+)/i.exec(head)?.[1] ?? /<meta[^>]+content\s*=\s*["'][^"']*charset=([\w.:-]+)/i.exec(head)?.[1];
     }
     let decoder: TextDecoder;
     try {
@@ -342,7 +306,7 @@ export function decodeBody(body: Buffer, contentType: string): { text: string; c
 }
 
 export async function fetchPage(rawUrl: string, opts: FetchPageOptions = {}): Promise<ProxyPage> {
-    const options: Required<FetchPageOptions> = {
+    const options: FetchSettings = {
         userAgent: opts.userAgent ?? 'browser',
         timeoutMs: opts.timeoutMs ?? 15_000,
         maxRedirects: opts.maxRedirects ?? 5,
@@ -353,26 +317,32 @@ export async function fetchPage(rawUrl: string, opts: FetchPageOptions = {}): Pr
     const started = Date.now();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), options.timeoutMs);
-    const redirects: ProxyRedirect[] = [];
+    const signal = opts.signal ? AbortSignal.any([controller.signal, opts.signal]) : controller.signal;
+    const redirects: Redirect[] = [];
 
     try {
         let url = validateTarget(rawUrl, options);
         for (;;) {
             let res: RawResponse;
             try {
-                res = await requestOnce(url, options, controller.signal);
+                res = await requestOnce(url, options, signal);
             } catch (error) {
                 if (error instanceof ProxyError) throw error;
+                if (opts.signal?.aborted) throw new ProxyError('cancelled', 'The scan was cancelled.', 499);
                 if (controller.signal.aborted) {
                     throw new ProxyError('timeout', `The site didn't respond within ${Math.round(options.timeoutMs / 1000)} seconds.`, 504);
                 }
                 const code = (error as NodeJS.ErrnoException).code;
                 const reason =
-                    code === 'ENOTFOUND' ? "the domain doesn't exist"
-                    : code === 'ECONNREFUSED' ? 'the connection was refused'
-                    : code === 'ECONNRESET' ? 'the connection was reset'
-                    : code?.startsWith('ERR_TLS') || code?.includes('CERT') ? 'its TLS certificate is invalid'
-                    : (error as Error).message;
+                    code === 'ENOTFOUND'
+                        ? "the domain doesn't exist"
+                        : code === 'ECONNREFUSED'
+                          ? 'the connection was refused'
+                          : code === 'ECONNRESET'
+                            ? 'the connection was reset'
+                            : code?.startsWith('ERR_TLS') || code?.includes('CERT')
+                              ? 'its TLS certificate is invalid'
+                              : (error as Error).message;
                 throw new ProxyError('upstream_error', `Couldn't reach the site: ${reason}.`, 502);
             }
 
@@ -404,7 +374,6 @@ export async function fetchPage(rawUrl: string, opts: FetchPageOptions = {}): Pr
                 elapsedMs: Date.now() - started,
                 timing: { ttfbMs: res.ttfbMs, totalMs: Date.now() - started },
                 body: text,
-                html: text,
             };
         }
     } finally {
@@ -430,23 +399,25 @@ function json(body: unknown, status: number): Response {
     });
 }
 
-function errorResponse(code: ProxyErrorCode, message: string, status: number): Response {
-    const body: ProxyErrorBody = { ok: false, error: { code, message }, message };
+/** Browsers label cross-site requests; rejecting them stops other websites driving the API. */
+export function isCrossSite(req: Request): boolean {
+    const site = req.headers.get('sec-fetch-site');
+    return !!site && site !== 'same-origin' && site !== 'same-site' && site !== 'none';
+}
+
+export function errorResponse(code: ApiErrorCode, message: string, status: number): Response {
+    const body: ApiErrorBody = { ok: false, error: { code, message }, message };
     return json(body, status);
 }
 
-/** GET ?url=<target>&ua=browser|googlebot  →  ProxyPage JSON, or ProxyErrorBody JSON. */
+/** GET ?url=<target>&ua=browser|googlebot  →  ProxyPage JSON, or ApiErrorBody JSON. */
 export async function handleProxyRequest(
     req: Request,
-    opts: Pick<FetchPageOptions, 'isAddressAllowed' | 'allowedPorts' | 'timeoutMs' | 'maxBytes'> = {}
+    opts: Pick<FetchPageOptions, 'isAddressAllowed' | 'allowedPorts' | 'timeoutMs' | 'maxBytes'> = {},
 ): Promise<Response> {
     if (req.method !== 'GET') return errorResponse('method_not_allowed', 'Use GET.', 405);
 
-    // Browsers label cross-site requests; reject them so other websites can't drive this proxy.
-    const site = req.headers.get('sec-fetch-site');
-    if (site && site !== 'same-origin' && site !== 'same-site' && site !== 'none') {
-        return errorResponse('forbidden', 'Cross-site requests are not allowed.', 403);
-    }
+    if (isCrossSite(req)) return errorResponse('forbidden', 'Cross-site requests are not allowed.', 403);
 
     const params = new URL(req.url).searchParams;
     const target = params.get('url');
@@ -454,13 +425,13 @@ export async function handleProxyRequest(
     const userAgent: UserAgentChoice = params.get('ua') === 'googlebot' ? 'googlebot' : 'browser';
 
     try {
-        const page = await fetchPage(target, { ...opts, userAgent });
+        const page = await fetchPage(target, { ...opts, userAgent, signal: req.signal });
         let body = JSON.stringify(page);
         if (Buffer.byteLength(body) > MAX_RESPONSE_BYTES) {
             // Rare: heavy escaping pushed the JSON over the platform limit. Trim the page further.
             const ratio = MAX_RESPONSE_BYTES / Buffer.byteLength(body);
             const trimmed = page.body.slice(0, Math.floor(page.body.length * ratio * 0.95));
-            body = JSON.stringify({ ...page, body: trimmed, html: trimmed, truncated: true });
+            body = JSON.stringify({ ...page, body: trimmed, truncated: true });
         }
         return new Response(body, {
             status: 200,

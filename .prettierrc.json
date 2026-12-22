@@ -1,0 +1,6 @@
+{
+  "printWidth": 160,
+  "tabWidth": 4,
+  "singleQuote": true,
+  "overrides": [{ "files": ["*.json", "*.yml", "*.html", "*.css"], "options": { "tabWidth": 2 } }]
+}

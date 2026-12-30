@@ -11,11 +11,11 @@ export const ScanLog: React.FC<{ logs: LogEntry[]; onClear: () => void }> = ({ l
     }, [logs.length]);
 
     return (
-        <div className="rounded-lg bg-ink p-5 text-ground">
+        <div className="min-w-0">
             <div className="flex items-center justify-between mb-4">
-                <h2 className="text-base">Scan log</h2>
+                <h2 className="text-lg">Scan log</h2>
                 {logs.length > 1 && (
-                    <button type="button" onClick={onClear} className="text-xs text-ground/70 hover:text-ground">
+                    <button type="button" onClick={onClear} className="text-xs text-ground/70 underline underline-offset-2 hover:text-ground">
                         Clear
                     </button>
                 )}
@@ -26,7 +26,7 @@ export const ScanLog: React.FC<{ logs: LogEntry[]; onClear: () => void }> = ({ l
                 aria-label="Scan log"
                 aria-live="polite"
                 tabIndex={0}
-                className="h-32 lg:h-48 overflow-y-auto font-mono text-xs space-y-2 pr-2"
+                className="h-40 overflow-y-auto font-mono text-xs space-y-2 pr-2"
             >
                 {logs.map((log, index) => (
                     <div key={index} className="flex gap-2">

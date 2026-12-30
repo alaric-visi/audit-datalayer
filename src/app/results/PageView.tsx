@@ -1,6 +1,6 @@
 import React from 'react';
 import type { PageEssentials, ScanResult } from '../../engine/types';
-import { DataTable, EmptyNote, SectionHeading } from './shared';
+import { DataTable, EmptyNote, Section } from './shared';
 
 const list = (values: string[]) => values.filter(Boolean).join(' | ') || 'None';
 
@@ -22,9 +22,8 @@ export const PageView: React.FC<{ result: ScanResult }> = ({ result }) => {
     if (result.blocked) return <EmptyNote>The site blocked this scan, so there is nothing to show about the real page.</EmptyNote>;
     const rendered = runtime?.essentials;
     return (
-        <div className="space-y-8">
-            <section className="space-y-3">
-                <SectionHeading>Page details</SectionHeading>
+        <div className="space-y-14">
+            <Section title="Page details">
                 <DataTable
                     head={['', 'In the page source', ...(rendered ? ['After JavaScript runs'] : [])]}
                     rows={ROWS.map(([label, read]) => {
@@ -35,11 +34,10 @@ export const PageView: React.FC<{ result: ScanResult }> = ({ result }) => {
                         return [label, source, after === source ? 'Same' : <span className="text-warn">{after}</span>];
                     })}
                 />
-            </section>
+            </Section>
 
             {robots && (
-                <section className="space-y-3">
-                    <SectionHeading>robots.txt</SectionHeading>
+                <Section title="robots.txt">
                     {robots.status === 'read' ? (
                         <DataTable
                             head={['Crawler', 'This page', 'Rule']}
@@ -55,12 +53,11 @@ export const PageView: React.FC<{ result: ScanResult }> = ({ result }) => {
                                 : `robots.txt returned HTTP ${robots.httpStatus}, so its rules couldn't be read.`}
                         </EmptyNote>
                     )}
-                </section>
+                </Section>
             )}
 
             {googlebot && (
-                <section className="space-y-3">
-                    <SectionHeading>Googlebot compared with a visitor</SectionHeading>
+                <Section title="Googlebot compared with a visitor">
                     {googlebot.differences.length ? (
                         <DataTable head={['', 'Visitor', 'Googlebot']} rows={googlebot.differences.map((d) => [d.label, d.visitor, d.googlebot])} />
                     ) : (
@@ -70,11 +67,10 @@ export const PageView: React.FC<{ result: ScanResult }> = ({ result }) => {
                                 : 'Same title, description, canonical, headings, language links and structured data.'}
                         </EmptyNote>
                     )}
-                </section>
+                </Section>
             )}
 
-            <section className="space-y-3">
-                <SectionHeading count={essentials.headings.length}>Headings</SectionHeading>
+            <Section title="Headings" count={essentials.headings.length}>
                 {essentials.headings.length ? (
                     <ul className="space-y-1 text-sm text-soft">
                         {essentials.headings.map((h, i) => (
@@ -87,7 +83,7 @@ export const PageView: React.FC<{ result: ScanResult }> = ({ result }) => {
                 ) : (
                     <EmptyNote>No headings in the page source.</EmptyNote>
                 )}
-            </section>
+            </Section>
         </div>
     );
 };

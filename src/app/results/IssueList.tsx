@@ -11,10 +11,13 @@ const IssueCard: React.FC<{ issue: Issue }> = ({ issue }) => {
     const rule = RULES[issue.ruleId];
     const docs = issue.docsUrl ?? rule.docs;
     return (
-        <div className="flex gap-3 rounded-lg bg-card px-4 py-3">
-            <Icon className={cn('w-4 h-4 mt-0.5 shrink-0', className)} role="img" aria-label={label} />
-            <div className="min-w-0 space-y-1">
-                <p className="text-sm text-ink leading-relaxed wrap-anywhere">{issue.message}</p>
+        <div className="grid gap-x-10 gap-y-2 border-t border-rule py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
+            <p className={cn('flex items-center gap-2 self-start text-sm font-medium', className)}>
+                <Icon className="w-4 h-4 shrink-0" aria-hidden />
+                {label}
+            </p>
+            <div className="min-w-0 max-w-3xl space-y-2">
+                <p className="text-base text-ink leading-relaxed wrap-anywhere">{issue.message}</p>
                 {rule.fix && (
                     <p className="text-sm text-muted leading-relaxed">
                         <span className="font-medium">To fix:</span> {rule.fix}
@@ -36,7 +39,7 @@ const IssueCard: React.FC<{ issue: Issue }> = ({ issue }) => {
                     )}
                 </p>
                 {issue.snippet && (
-                    <code tabIndex={0} className="block overflow-x-auto whitespace-pre rounded bg-ground px-2 py-1 text-xs text-muted">
+                    <code tabIndex={0} className="block overflow-x-auto whitespace-pre rounded bg-panel px-3 py-2 text-xs text-muted">
                         {issue.snippet}
                     </code>
                 )}
@@ -47,7 +50,7 @@ const IssueCard: React.FC<{ issue: Issue }> = ({ issue }) => {
 
 export const IssueList: React.FC<{ issues: Issue[] }> = ({ issues }) =>
     issues.length ? (
-        <div className="space-y-2">
+        <div className="border-b border-rule">
             <LimitedList items={issues} noun="issues">
                 {(issue, index) => <IssueCard key={index} issue={issue} />}
             </LimitedList>

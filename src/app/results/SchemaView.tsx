@@ -1,7 +1,7 @@
 import React from 'react';
 import type { EligibilityStatus, FeatureCheck, SchemaItem, SchemaSource, SchemaSuggestion } from '../../engine/types';
 import { CopyButton } from '../ui';
-import { Badge, Card, EmptyNote, FindingList, JsonBlock, LimitedList, SectionHeading } from './shared';
+import { Badge, Card, EmptyNote, FindingList, JsonBlock, LimitedList, Section } from './shared';
 
 const STATUS: Record<EligibilityStatus, { label: string; count: string; tone: 'green' | 'amber' | 'red' | 'neutral' | 'blue' }> = {
     eligible: { label: 'Eligible', count: 'eligible', tone: 'green' },
@@ -73,8 +73,8 @@ export const SuggestionPanel: React.FC<{ suggestion: SchemaSuggestion; replaces?
                     {placeholder && <li className="text-warn">For you to fill in: {placeholder}</li>}
                     {replaces && replaces !== 'json-ld' && <li>This replaces the page's {SOURCE_LABEL[replaces]}, so remove that when you add it.</li>}
                 </ul>
-                <div role="group" aria-label="Suggested JSON-LD code" tabIndex={0} className="max-h-[28rem] overflow-auto rounded-lg bg-ink p-4">
-                    <pre className="font-mono text-ground whitespace-pre">{text}</pre>
+                <div role="group" aria-label="Suggested JSON-LD code" tabIndex={0} className="max-h-[28rem] overflow-auto rounded-lg bg-ground p-4">
+                    <pre className="font-mono text-soft whitespace-pre">{text}</pre>
                 </div>
                 <CopyButton text={text} />
             </div>
@@ -95,9 +95,8 @@ export const EligibilitySummary: React.FC<{ items: SchemaItem[] }> = ({ items })
     if (!rows.size) return null;
     const order: EligibilityStatus[] = ['invalid', 'warnings', 'eligible', 'limited', 'retired'];
     return (
-        <section className="space-y-3">
-            <SectionHeading>Rich result eligibility</SectionHeading>
-            <div className="overflow-x-auto rounded-lg bg-card">
+        <Section title="Rich result eligibility">
+            <div role="group" aria-label="Rich result eligibility table" tabIndex={0} className="overflow-x-auto rounded-lg bg-card">
                 <table className="w-full text-sm">
                     <tbody className="divide-y divide-line">
                         {[...rows.entries()].map(([feature, row]) => (
@@ -122,7 +121,7 @@ export const EligibilitySummary: React.FC<{ items: SchemaItem[] }> = ({ items })
             <p className="text-xs text-muted">
                 Based on Google's documented requirements. Google decides what to show, so eligible doesn't guarantee a rich result.
             </p>
-        </section>
+        </Section>
     );
 };
 

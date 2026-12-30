@@ -4,8 +4,8 @@ import type { Finding, Method } from '../../engine/types';
 import { Button, cn } from '../ui';
 
 export const JsonBlock: React.FC<{ value: unknown }> = ({ value }) => (
-    <div role="group" aria-label="Data" tabIndex={0} className="max-h-[28rem] overflow-auto bg-ink p-4">
-        <pre className="text-xs font-mono text-ground leading-relaxed whitespace-pre">{JSON.stringify(value, null, 2)}</pre>
+    <div role="group" aria-label="Data" tabIndex={0} className="max-h-[28rem] overflow-auto bg-ground/70 p-4">
+        <pre className="text-xs font-mono text-soft leading-relaxed whitespace-pre">{JSON.stringify(value, null, 2)}</pre>
     </div>
 );
 
@@ -36,11 +36,18 @@ export const Card: React.FC<{ header: React.ReactNode; children: React.ReactNode
     </div>
 );
 
-export const SectionHeading: React.FC<{ children: React.ReactNode; count?: number }> = ({ children, count }) => (
-    <h3 className="flex items-center gap-2 text-xl font-medium text-ink">
-        {children}
-        {count !== undefined && <span className="text-muted font-normal">{count}</span>}
-    </h3>
+/** A ruled block with its heading in the left column and its content in the right. */
+export const Section: React.FC<{ title: string; count?: number; aside?: React.ReactNode; children: React.ReactNode }> = ({ title, count, aside, children }) => (
+    <section className="grid gap-x-10 gap-y-4 border-t border-rule pt-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
+        <div className="space-y-4 self-start lg:sticky lg:top-24">
+            <h3 className="text-xl leading-snug font-medium text-ink">
+                {title}
+                {count !== undefined && <span className="ml-2 font-normal text-muted">{count}</span>}
+            </h3>
+            {aside}
+        </div>
+        <div className="min-w-0 space-y-3">{children}</div>
+    </section>
 );
 
 /** The first column is the row's heading. */

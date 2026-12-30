@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { FileUp, Loader2, Radar, X } from 'lucide-react';
+import { ChevronDown, FileUp, Loader2, X } from 'lucide-react';
 import { formatBytes } from '../engine/format';
 import { normalizeUrl } from '../engine/html-utils';
 import { type ConsentTest, validatePastedHtml } from '../engine/scan';
@@ -14,14 +14,25 @@ interface ScanFormProps {
     onModeChange: (mode: Mode) => void;
     scanning: boolean;
     onScan: (request: ScanRequest) => void;
-    onCancel: () => void;
     proxyEndpoint: string | null;
     captureEndpoint: string | null;
     publicFallback: boolean;
 }
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
-const select = 'h-11 w-full rounded-lg border border-control bg-card px-3 text-base text-ink focus:outline-2 focus:outline-offset-1 focus:outline-ink';
+const row = 'border-t border-line py-4';
+
+/** A native select drawn as a pill. */
+const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = (props) => (
+    <span className="relative block">
+        <select
+            {...props}
+            className="h-10 w-full appearance-none rounded-full border border-control bg-card pr-10 pl-4 text-sm text-ink hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        />
+        <ChevronDown className="pointer-events-none absolute top-3 right-3.5 h-4 w-4 text-muted" aria-hidden />
+    </span>
+);
+
 const CONSENT_HELP: Record<ConsentTest, string> = {
     accept: 'Compares what fires before and after consent.',
     compare: 'Shows what runs with no choice, after accepting and after rejecting. Visits twice, so allow up to a minute.',
@@ -29,7 +40,7 @@ const CONSENT_HELP: Record<ConsentTest, string> = {
 };
 const label = 'block text-sm font-medium text-ink';
 
-export const ScanForm: React.FC<ScanFormProps> = ({ mode, onModeChange, scanning, onScan, onCancel, proxyEndpoint, captureEndpoint, publicFallback }) => {
+export const ScanForm: React.FC<ScanFormProps> = ({ mode, onModeChange, scanning, onScan, proxyEndpoint, captureEndpoint, publicFallback }) => {
     const [useBrowser, setUseBrowser] = useState(false);
     const [usePublicProxy, setUsePublicProxy] = useState(false);
     const [consentTest, setConsentTest] = useState<ConsentTest>('accept');
@@ -99,9 +110,16 @@ export const ScanForm: React.FC<ScanFormProps> = ({ mode, onModeChange, scanning
             </p>
         ) : null;
 
+    const submitButton = (
+        <Button type="submit" disabled={scanning} className="shrink-0">
+            {scanning && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
+            {scanning ? 'Scanning' : mode === 'url' ? 'Scan page' : 'Analyse HTML'}
+        </Button>
+    );
+
     return (
-        <form onSubmit={submit} noValidate className="space-y-5">
-            <div className="inline-flex gap-1 rounded-full bg-panel p-1" role="group" aria-label="Input method">
+        <form onSubmit={submit} noValidate className="min-w-0 space-y-6">
+            <div className="inline-flex gap-1 rounded-full bg-line p-1" role="group" aria-label="Input method">
                 {(
                     [
                         ['url', 'Scan URL'],
@@ -130,112 +148,123 @@ export const ScanForm: React.FC<ScanFormProps> = ({ mode, onModeChange, scanning
                         <label htmlFor="scan-url" className={label}>
                             Page URL
                         </label>
-                        <Input
-                            id="scan-url"
-                            type="url"
-                            inputMode="url"
-                            autoComplete="url"
-                            placeholder="example.com/product"
-                            value={input}
-                            onChange={(e) => {
-                                setInput(e.target.value);
-                                if (formError) setFormError(null);
-                            }}
-                            aria-invalid={formError?.field === 'url'}
-                            aria-describedby={formError?.field === 'url' ? 'url-error' : undefined}
-                            className={cn(formError?.field === 'url' && 'border-bad')}
-                        />
+                        <div
+                            className={cn(
+                                'flex items-center rounded-full border bg-card p-1.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink',
+                                formError?.field === 'url' ? 'border-bad' : 'border-control',
+                            )}
+                        >
+                            <input
+                                id="scan-url"
+                                type="url"
+                                inputMode="url"
+                                autoComplete="url"
+                                placeholder="example.com/product"
+                                value={input}
+                                onChange={(e) => {
+                                    setInput(e.target.value);
+                                    if (formError) setFormError(null);
+                                }}
+                                aria-invalid={formError?.field === 'url'}
+                                aria-describedby={formError?.field === 'url' ? 'url-error' : undefined}
+                                className="h-11 min-w-0 flex-1 bg-transparent pr-2 pl-4 text-base text-ink outline-none placeholder:text-muted sm:text-lg"
+                            />
+                            {submitButton}
+                        </div>
                         {errorFor('url')}
                     </div>
-                    {proxyEndpoint && (
-                        <div className="space-y-2">
-                            <label htmlFor="fetch-as" className={label}>
-                                Fetch as
-                            </label>
-                            <select id="fetch-as" value={fetchAs} onChange={(e) => setFetchAs(e.target.value as UserAgentChoice | 'both')} className={select}>
-                                <option value="browser">Desktop browser</option>
-                                <option value="googlebot">Googlebot (smartphone)</option>
-                                <option value="both">Both, and compare</option>
-                            </select>
-                            {fetchAs !== 'browser' && (
-                                <p className="text-xs text-muted leading-relaxed">
-                                    {fetchAs === 'both' ? 'Checks that visitors and Google get the same page.' : "Shows what the site serves Google's crawler."}{' '}
-                                    Sites that verify Googlebot by IP may block this request.
-                                </p>
-                            )}
-                        </div>
-                    )}
-                    {captureEndpoint && (
-                        <fieldset className="space-y-4 border-y border-line py-5">
-                            <label className="flex items-start gap-2.5 text-sm text-ink">
+                    <div className="border-b border-line">
+                        {proxyEndpoint && (
+                            <div className={cn(row, 'grid items-center gap-x-6 gap-y-2 sm:grid-cols-[1fr_15rem]')}>
+                                <label htmlFor="fetch-as" className="text-sm text-ink">
+                                    Fetch as
+                                </label>
+                                <Select id="fetch-as" value={fetchAs} onChange={(e) => setFetchAs(e.target.value as UserAgentChoice | 'both')}>
+                                    <option value="browser">Desktop browser</option>
+                                    <option value="googlebot">Googlebot (smartphone)</option>
+                                    <option value="both">Both, and compare</option>
+                                </Select>
+                                {fetchAs !== 'browser' && (
+                                    <p className="text-xs text-muted leading-relaxed sm:col-span-2">
+                                        {fetchAs === 'both'
+                                            ? 'Checks that visitors and Google get the same page.'
+                                            : "Shows what the site serves Google's crawler."}{' '}
+                                        Sites that verify Googlebot by IP may block this request.
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                        {captureEndpoint && (
+                            <fieldset className={cn(row, 'space-y-4')}>
+                                <label className="flex items-start gap-2.5 text-sm text-ink">
+                                    <input
+                                        type="checkbox"
+                                        checked={useBrowser}
+                                        onChange={(e) => setUseBrowser(e.target.checked)}
+                                        className="mt-0.5 h-4 w-4 accent-ink"
+                                    />
+                                    <span>
+                                        Also run it in a real browser
+                                        <span className="block text-xs text-muted">
+                                            Captures dataLayer events and tag requests as they happen. Takes up to 30 seconds.
+                                        </span>
+                                    </span>
+                                </label>
+                                {useBrowser && (
+                                    <div className="space-y-3 pl-6">
+                                        <div className="space-y-1.5">
+                                            <label htmlFor="consent-test" className="block text-sm text-ink">
+                                                Cookie banner
+                                            </label>
+                                            <Select
+                                                id="consent-test"
+                                                value={consentTest}
+                                                onChange={(e) => setConsentTest(e.target.value as ConsentTest)}
+                                                aria-describedby="consent-help"
+                                            >
+                                                <option value="accept">Accept it</option>
+                                                <option value="compare">Compare all choices</option>
+                                                <option value="leave">Leave it alone</option>
+                                            </Select>
+                                            <p id="consent-help" className="text-xs text-muted">
+                                                {CONSENT_HELP[consentTest]}
+                                            </p>
+                                        </div>
+                                        <label className="flex items-start gap-2.5 text-sm text-ink">
+                                            <input
+                                                type="checkbox"
+                                                checked={testClickIds}
+                                                onChange={(e) => setTestClickIds(e.target.checked)}
+                                                className="mt-0.5 h-4 w-4 accent-ink"
+                                            />
+                                            <span>
+                                                Test ad click tracking
+                                                <span className="block text-xs text-muted">
+                                                    Adds made-up click IDs to the address and checks they survive. The site's own logs may show them.
+                                                </span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                )}
+                            </fieldset>
+                        )}
+                        {publicFallback && (
+                            <label className={cn(row, 'flex items-start gap-2.5 text-sm text-ink')}>
                                 <input
                                     type="checkbox"
-                                    checked={useBrowser}
-                                    onChange={(e) => setUseBrowser(e.target.checked)}
+                                    checked={usePublicProxy}
+                                    onChange={(e) => setUsePublicProxy(e.target.checked)}
                                     className="mt-0.5 h-4 w-4 accent-ink"
                                 />
                                 <span>
-                                    Also run it in a real browser
+                                    Try a public proxy if the site blocks this one
                                     <span className="block text-xs text-muted">
-                                        Captures dataLayer events and tag requests as they happen. Takes up to 30 seconds.
+                                        Shares the page address with allorigins.win. Leave off for staging or private links.
                                     </span>
                                 </span>
                             </label>
-                            {useBrowser && (
-                                <div className="space-y-3 pl-6">
-                                    <div className="space-y-1.5">
-                                        <label htmlFor="consent-test" className="block text-sm text-ink">
-                                            Cookie banner
-                                        </label>
-                                        <select
-                                            id="consent-test"
-                                            value={consentTest}
-                                            onChange={(e) => setConsentTest(e.target.value as ConsentTest)}
-                                            aria-describedby="consent-help"
-                                            className={select}
-                                        >
-                                            <option value="accept">Accept it</option>
-                                            <option value="compare">Compare all choices</option>
-                                            <option value="leave">Leave it alone</option>
-                                        </select>
-                                        <p id="consent-help" className="text-xs text-muted">
-                                            {CONSENT_HELP[consentTest]}
-                                        </p>
-                                    </div>
-                                    <label className="flex items-start gap-2.5 text-sm text-ink">
-                                        <input
-                                            type="checkbox"
-                                            checked={testClickIds}
-                                            onChange={(e) => setTestClickIds(e.target.checked)}
-                                            className="mt-0.5 h-4 w-4 accent-ink"
-                                        />
-                                        <span>
-                                            Test ad click tracking
-                                            <span className="block text-xs text-muted">
-                                                Adds made-up click IDs to the address and checks they survive. The site's own logs may show them.
-                                            </span>
-                                        </span>
-                                    </label>
-                                </div>
-                            )}
-                        </fieldset>
-                    )}
-                    {publicFallback && (
-                        <label className="flex items-start gap-2.5 text-sm text-ink">
-                            <input
-                                type="checkbox"
-                                checked={usePublicProxy}
-                                onChange={(e) => setUsePublicProxy(e.target.checked)}
-                                className="mt-0.5 h-4 w-4 accent-ink"
-                            />
-                            <span>
-                                Try a public proxy if the site blocks this one
-                                <span className="block text-xs text-muted">
-                                    Shares the page address with allorigins.win. Leave off for staging or private links.
-                                </span>
-                            </span>
-                        </label>
-                    )}
+                        )}
+                    </div>
                 </>
             ) : (
                 <>
@@ -315,17 +344,7 @@ export const ScanForm: React.FC<ScanFormProps> = ({ mode, onModeChange, scanning
                 </>
             )}
 
-            <div className="flex gap-2">
-                <Button type="submit" disabled={scanning} className="flex-1">
-                    {scanning ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Radar className="w-4 h-4" aria-hidden />}
-                    {scanning ? 'Scanning' : mode === 'url' ? 'Scan page' : 'Analyse HTML'}
-                </Button>
-                {scanning && (
-                    <Button type="button" variant="outline" onClick={onCancel}>
-                        Cancel
-                    </Button>
-                )}
-            </div>
+            {mode === 'paste' && submitButton}
             <p className="text-xs text-muted leading-relaxed">
                 {mode === 'url' && useBrowser && captureEndpoint
                     ? 'The real-browser run executes the page in an isolated browser on the server. Tag requests are recorded there, not sent.'

@@ -10,9 +10,10 @@
   --text-xs--line-height: 1.5;
 
   --color-ground: #f5f5f5;
-  --color-panel: #ebebeb;
+  --color-panel: #eeeeee;
   --color-card: #ffffff;
   --color-line: #e0e0e0;
+  --color-rule: #c8c8c8;
   --color-control: #8a8a8a;
   --color-ink: #202020;
   --color-soft: #4d4d4d;
@@ -30,6 +31,11 @@
 }
 
 @layer base {
+  /* Keeps focused items clear of the sticky tabs. */
+  html {
+    scroll-padding-top: 5rem;
+  }
+
   /* Tailwind 4 dropped the pointer cursor on buttons. */
   button:not(:disabled) {
     cursor: pointer;
@@ -51,6 +57,66 @@
   h3 {
     font-family: var(--font-display);
     letter-spacing: -0.01em;
+  }
+}
+
+/* The shared page column. */
+@utility page-width {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 5vw, 5rem);
+}
+
+/* The left half of the split start screen, lined up with page-width. */
+@utility hero-column {
+  padding-inline: clamp(1.25rem, 5vw, 5rem);
+  @media (width >= 64rem) {
+    /* 100% is half the page here. */
+    padding-left: max(clamp(1.25rem, 5vw, 5rem), calc(100% - 45rem + clamp(1.25rem, 5vw, 5rem)));
+    padding-right: clamp(2rem, 4vw, 4rem);
+  }
+}
+
+/* The highlighted words in the headline: an underline that an orange segment crosses once. */
+@utility headline-mark {
+  color: var(--color-bronze);
+  background-image: linear-gradient(var(--color-accent), var(--color-accent)), linear-gradient(var(--color-rule), var(--color-rule));
+  background-repeat: no-repeat;
+  background-size:
+    25% 2px,
+    100% 2px;
+  background-position:
+    70% 100%,
+    0 100%;
+  animation: headline-mark 1.8s ease-in-out;
+}
+@keyframes headline-mark {
+  from {
+    background-position:
+      0 100%,
+      0 100%;
+  }
+}
+
+/* The example cards slide into place once. */
+@utility settle {
+  animation: settle 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: var(--from, 0) 1.5rem;
+  }
+}
+@utility ping {
+  translate: -50% -50%;
+  animation: ping-in 0.35s ease-out both;
+}
+@keyframes ping-in {
+  from {
+    opacity: 0;
+    scale: 0.2;
   }
 }
 

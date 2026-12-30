@@ -5,7 +5,7 @@ import { cn } from '../ui';
 import { ClickIdTable, ConsentComparisonTable } from './ConsentComparison';
 import { EntryValidationPanel } from './EntryValidationPanel';
 import { SchemaList } from './SchemaView';
-import { Badge, Card, Chips, EmptyNote, FindingList, JsonBlock, LimitedList, MethodPills, SectionHeading } from './shared';
+import { Badge, Card, Chips, EmptyNote, FindingList, JsonBlock, LimitedList, MethodPills, Section } from './shared';
 
 const PHASE: Record<CapturePhase, { label: string; tone: 'green' | 'amber' | 'blue' | 'neutral' }> = {
     load: { label: 'Page load', tone: 'neutral' },
@@ -128,7 +128,7 @@ export const RuntimeView: React.FC<{ runtime: RuntimeResult }> = ({ runtime }) =
         .sort((a, b) => a.t - b.t || a.order - b.order);
 
     return (
-        <div className="space-y-8">
+        <div className="space-y-14">
             <div className="space-y-3">
                 <MethodPills methods={runtime.methods} />
                 <p className="text-xs text-muted max-w-2xl leading-relaxed">
@@ -142,8 +142,7 @@ export const RuntimeView: React.FC<{ runtime: RuntimeResult }> = ({ runtime }) =
             {runtime.clickIds && runtime.clickIds.length > 0 && <ClickIdTable checks={runtime.clickIds} />}
 
             {(runtime.consent?.requested || runtime.consentFindings.length > 0 || runtime.consentPlatforms.length > 0) && (
-                <section className="space-y-3">
-                    <SectionHeading>Consent</SectionHeading>
+                <Section title="Consent">
                     {runtime.consentPlatforms.length > 0 && <Chips label="Consent platform" values={runtime.consentPlatforms} />}
                     {runtime.consentFindings.length ? (
                         <div className="rounded-lg bg-card px-4 py-3">
@@ -152,38 +151,36 @@ export const RuntimeView: React.FC<{ runtime: RuntimeResult }> = ({ runtime }) =
                     ) : (
                         <EmptyNote>No consent problems found.</EmptyNote>
                     )}
-                </section>
+                </Section>
             )}
 
             {runtime.vendors.length > 0 && (
-                <section className="space-y-3">
-                    <SectionHeading count={runtime.vendors.length}>Tools seen</SectionHeading>
+                <Section title="Tools seen" count={runtime.vendors.length}>
                     <Chips label="From loaded scripts and tag requests" values={runtime.vendors} />
-                </section>
+                </Section>
             )}
 
             {runtime.cookies.length > 0 && (
-                <section className="space-y-3">
-                    <SectionHeading count={runtime.cookies.length}>Cookies at the end of the visit</SectionHeading>
+                <Section title="Cookies at the end of the visit" count={runtime.cookies.length}>
                     <Chips
                         label="From the page itself. Third-party cookies aren't set, because tag requests are answered locally."
                         values={[...new Set(runtime.cookies.map((c) => c.name))]}
                     />
-                </section>
+                </Section>
             )}
 
             {runtime.schemaAddedByJs.length > 0 && (
-                <section className="space-y-3">
-                    <SectionHeading count={runtime.schemaAddedByJs.length}>Structured data added by JavaScript</SectionHeading>
+                <Section title="Structured data added by JavaScript" count={runtime.schemaAddedByJs.length}>
                     <SchemaList items={runtime.schemaAddedByJs} />
-                </section>
+                </Section>
             )}
 
-            <section className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <SectionHeading count={timeline.length}>Timeline</SectionHeading>
-                    {runtime.hits.length > 0 && (
-                        <div className="flex gap-1 rounded-full bg-line p-1" role="group" aria-label="Filter timeline">
+            <Section
+                title="Timeline"
+                count={timeline.length}
+                aside={
+                    runtime.hits.length > 0 && (
+                        <div className="inline-flex gap-1 rounded-full bg-line p-1" role="group" aria-label="Filter timeline">
                             {(
                                 [
                                     ['all', 'All'],
@@ -202,8 +199,9 @@ export const RuntimeView: React.FC<{ runtime: RuntimeResult }> = ({ runtime }) =
                                 </button>
                             ))}
                         </div>
-                    )}
-                </div>
+                    )
+                }
+            >
                 {timeline.length ? (
                     <LimitedList items={timeline} noun="entries">
                         {(e) => (e.kind === 'push' ? <RuntimePushCard key={`p${e.order}`} push={e.push} /> : <HitCard key={`h${e.order}`} hit={e.hit} />)}
@@ -211,7 +209,7 @@ export const RuntimeView: React.FC<{ runtime: RuntimeResult }> = ({ runtime }) =
                 ) : (
                     <EmptyNote>Nothing was captured.</EmptyNote>
                 )}
-            </section>
+            </Section>
         </div>
     );
 };

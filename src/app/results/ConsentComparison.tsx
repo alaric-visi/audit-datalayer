@@ -2,7 +2,7 @@ import React from 'react';
 import { CONSENT_LABEL, describeCell } from '../../engine/report';
 import type { ClickIdCheck, ConsentComparison, ConsentState } from '../../engine/types';
 import { cn } from '../ui';
-import { DataTable, SectionHeading } from './shared';
+import { DataTable, Section } from './shared';
 
 const STATES: ConsentState[] = ['none', 'accept', 'reject'];
 
@@ -10,8 +10,7 @@ export const ConsentComparisonTable: React.FC<{ comparison: ConsentComparison }>
     const column = (state: ConsentState) => comparison.columns.find((c) => c.state === state)!;
     const notes = STATES.map((s) => ({ state: s, note: column(s).note })).filter((n) => n.note);
     return (
-        <section className="space-y-3">
-            <SectionHeading>Cookie banner test</SectionHeading>
+        <Section title="Cookie banner test">
             <DataTable
                 head={['', ...STATES.map((s) => CONSENT_LABEL[s])]}
                 rows={[
@@ -40,13 +39,12 @@ export const ConsentComparisonTable: React.FC<{ comparison: ConsentComparison }>
             <p className="text-xs text-muted">
                 Accepted and rejected columns cover the rest of this visit and one more view of the page. Only cookies set by the page itself are counted.
             </p>
-        </section>
+        </Section>
     );
 };
 
 export const ClickIdTable: React.FC<{ checks: ClickIdCheck[] }> = ({ checks }) => (
-    <section className="space-y-3">
-        <SectionHeading>Ad click tracking test</SectionHeading>
+    <Section title="Ad click tracking test">
         <DataTable
             head={['Parameter', 'After redirects', 'End of visit', 'Saved in a cookie']}
             rows={checks.map(({ parameter, landed, kept, cookie }) => [
@@ -62,5 +60,5 @@ export const ClickIdTable: React.FC<{ checks: ClickIdCheck[] }> = ({ checks }) =
                         : 'Not tested without consent',
             ])}
         />
-    </section>
+    </Section>
 );

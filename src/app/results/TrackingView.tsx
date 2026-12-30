@@ -1,7 +1,7 @@
 import React from 'react';
 import type { AdsSetup, DataLayerEntry, EntryTiming, GtmContainerSummary, GtmSnippet, GtmTagSummary, TagId, TrackingResult } from '../../engine/types';
 import { EntryValidationPanel } from './EntryValidationPanel';
-import { Badge, Card, Chips, DataTable, EmptyNote, JsonBlock, LimitedList, SectionHeading } from './shared';
+import { Badge, Card, Chips, DataTable, EmptyNote, JsonBlock, LimitedList, Section } from './shared';
 
 const TIMING: Record<EntryTiming, { label: string; tone: 'green' | 'amber' | 'blue'; title: string }> = {
     load: { label: 'Page load', tone: 'green', title: 'Runs when the page loads.' },
@@ -18,7 +18,7 @@ const TIMING: Record<EntryTiming, { label: string; tone: 'green' | 'amber' | 'bl
 };
 
 const TagIdTable: React.FC<{ ids: TagId[] }> = ({ ids }) => (
-    <div className="overflow-x-auto rounded-lg bg-card">
+    <div role="group" aria-label="Tag ID table" tabIndex={0} className="overflow-x-auto rounded-lg bg-card">
         <table className="w-full text-sm">
             <thead className="border-b border-line text-left text-xs text-muted">
                 <tr>
@@ -48,8 +48,7 @@ const TagIdTable: React.FC<{ ids: TagId[] }> = ({ ids }) => (
 );
 
 const AdsSection: React.FC<{ ads: AdsSetup }> = ({ ads }) => (
-    <section className="space-y-3">
-        <SectionHeading count={ads.conversions.length}>Google Ads conversions</SectionHeading>
+    <Section title="Google Ads conversions" count={ads.conversions.length}>
         <p className="text-xs text-muted">
             {ads.clickStorage ? `Ad clicks are remembered by the ${ads.clickStorage}.` : 'Nothing found that remembers ad clicks for later pages.'}
         </p>
@@ -57,7 +56,7 @@ const AdsSection: React.FC<{ ads: AdsSetup }> = ({ ads }) => (
             head={['Conversion', 'Value', 'Currency', 'Transaction ID', 'Found in']}
             rows={ads.conversions.map((c) => [`${c.id}${c.label ? `/${c.label}` : ''}`, c.value ?? '–', c.currency ?? '–', c.transactionId ?? '–', c.source])}
         />
-    </section>
+    </Section>
 );
 
 const TagRow: React.FC<{ tag: GtmTagSummary }> = ({ tag }) => (
@@ -173,19 +172,17 @@ export const TrackingView: React.FC<{ tracking: TrackingResult; ads: AdsSetup }>
         );
     }
     return (
-        <div className="space-y-8">
+        <div className="space-y-14">
             {tracking.ids.length > 0 && (
-                <section className="space-y-3">
-                    <SectionHeading count={tracking.ids.length}>Tag IDs</SectionHeading>
+                <Section title="Tag IDs" count={tracking.ids.length}>
                     <TagIdTable ids={tracking.ids} />
-                </section>
+                </Section>
             )}
 
             {ads.conversions.length > 0 && <AdsSection ads={ads} />}
 
             {tracking.containers.length > 0 && (
-                <section className="space-y-3">
-                    <SectionHeading count={tracking.containers.length}>GTM containers</SectionHeading>
+                <Section title="GTM containers" count={tracking.containers.length}>
                     <p className="text-xs text-muted max-w-2xl">
                         Decoded from the published container file. This shows what the container is set up to do, including events that only fire after clicks
                         or purchases.
@@ -193,11 +190,10 @@ export const TrackingView: React.FC<{ tracking: TrackingResult; ads: AdsSetup }>
                     {tracking.containers.map((c) => (
                         <ContainerCard key={c.containerId} container={c} snippet={tracking.snippets.find((s) => s.containerId === c.containerId)} />
                     ))}
-                </section>
+                </Section>
             )}
 
-            <section className="space-y-3">
-                <SectionHeading count={tracking.entries.length}>dataLayer and gtag calls in the source</SectionHeading>
+            <Section title="dataLayer and gtag calls in the source" count={tracking.entries.length}>
                 {tracking.entries.length ? (
                     <LimitedList items={tracking.entries} noun="calls">
                         {(entry, i) => <EntryCard key={i} entry={entry} />}
@@ -207,7 +203,7 @@ export const TrackingView: React.FC<{ tracking: TrackingResult; ads: AdsSetup }>
                         No calls written into the page itself. Events pushed by external scripts or after interaction only appear in a live browser.
                     </EmptyNote>
                 )}
-            </section>
+            </Section>
         </div>
     );
 };
